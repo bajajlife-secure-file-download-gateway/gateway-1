@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Secure File Download Gateway — authenticated file delivery from internal systems">
+  <title>Secure File Gateway — Download</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- Background effects -->
+  <div class="bg-effects"></div>
+  <div class="grid-overlay"></div>
+
+  <div class="app-container">
+    <!-- Logo -->
+    <div class="logo-section">
+      <div class="logo-icon">🔒</div>
+      <div class="logo-title">Secure File Gateway</div>
+      <div class="logo-subtitle">Authenticated file delivery</div>
+    </div>
+
+    <!-- Main Card -->
+    <div class="glass-card" id="mainCard">
+      <!-- Loading State -->
+      <div id="stateLoading" class="state-card">
+        <div class="spinner" style="margin: 0 auto var(--space-lg) auto;"></div>
+        <div class="state-title">Verifying access…</div>
+        <div class="state-desc">Authenticating your download link and preparing the file.</div>
+      </div>
+
+      <!-- Ready State (hidden by default) -->
+      <div id="stateReady" style="display:none;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-lg);">
+          <h1 style="font-size: var(--font-size-lg); font-weight: 700;">Your File is Ready</h1>
+          <span class="status-badge status-badge--ready">
+            <span class="status-dot"></span>
+            Available
+          </span>
+        </div>
+
+        <div class="file-info">
+          <div class="file-icon" id="fileIcon">📄</div>
+          <div class="file-details">
+            <div class="file-name" id="fileName">—</div>
+            <div class="file-meta">
+              <span id="fileSize">—</span>
+              <span>•</span>
+              <span id="fileDate">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Recipient</div>
+            <div class="info-value" id="recipientEmail">—</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Link Expires</div>
+            <div class="info-value countdown" id="expireCountdown">—</div>
+          </div>
+        </div>
+
+        <button class="btn-download" id="btnDownload" onclick="startDownload()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span id="btnText">Download File</span>
+        </button>
+
+        <div class="progress-container" id="progressContainer">
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-text" id="progressText">Preparing download…</div>
+        </div>
+      </div>
+
+      <!-- Error State (hidden by default) -->
+      <div id="stateError" style="display:none;" class="state-card">
+        <div class="state-icon state-icon--error">⚠️</div>
+        <div class="state-title" id="errorTitle">Access Denied</div>
+        <div class="state-desc" id="errorDesc">The download link is invalid or you do not have permission to access this file.</div>
+      </div>
+
+      <!-- Expired State (hidden by default) -->
+      <div id="stateExpired" style="display:none;" class="state-card">
+        <div class="state-icon state-icon--expired">⏰</div>
+        <div class="state-title">Link Expired</div>
+        <div class="state-desc">This download link has expired. Please request a new link from the file sender.</div>
+      </div>
+
+      <!-- Success State (hidden by default) -->
+      <div id="stateSuccess" style="display:none;" class="state-card">
+        <div class="state-icon state-icon--success">✅</div>
+        <div class="state-title">Download Complete</div>
+        <div class="state-desc">Your file has been downloaded successfully. You can close this window.</div>
+      </div>
+    </div>
+
+    <!-- Security Footer -->
+    <div class="security-footer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      <span>End-to-end encrypted •  Files sourced from internal secure server</span>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

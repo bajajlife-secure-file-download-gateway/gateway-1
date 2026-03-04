@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — Secure File Gateway</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <div class="bg-effects"></div>
+    <div class="grid-overlay"></div>
+
+    <div class="app-container" style="justify-content: flex-start; padding-top: var(--space-3xl);">
+        <div class="admin-container">
+
+            <!-- Header -->
+            <div class="admin-header">
+                <div>
+                    <div class="admin-title">🔒 Gateway Admin</div>
+                    <div style="color: var(--color-text-muted); font-size: var(--font-size-sm);">Manage files &amp;
+                        generate secure download links</div>
+                </div>
+                <a href="/" class="btn btn--outline">← Download Page</a>
+            </div>
+
+            <!-- API Key Input -->
+            <div class="glass-card" style="max-width: 100%; margin-bottom: var(--space-xl);">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Admin API Key</label>
+                    <input type="password" class="form-input" id="apiKey" placeholder="Enter your admin API key"
+                        autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div style="display:flex; gap: var(--space-sm); margin-bottom: var(--space-xl);">
+                <button class="btn btn--primary" id="tabRegister" onclick="switchTab('register')">Register File</button>
+                <button class="btn btn--outline" id="tabGenerate" onclick="switchTab('generate')">Generate Link</button>
+                <button class="btn btn--outline" id="tabFiles" onclick="switchTab('files')">View Files</button>
+            </div>
+
+            <!-- Register File Form -->
+            <div class="glass-card" style="max-width: 100%;" id="panelRegister">
+                <h2 style="font-size: var(--font-size-lg); margin-bottom: var(--space-lg);">Register SFTP File</h2>
+                <div class="form-group">
+                    <label class="form-label">SFTP Path (relative to base)</label>
+                    <input type="text" class="form-input" id="regSftpPath" placeholder="e.g. reports/Q4-2025.pdf">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Display Name (optional)</label>
+                    <input type="text" class="form-input" id="regDisplayName" placeholder="e.g. Q4 Sales Report.pdf">
+                </div>
+                <button class="btn btn--primary" onclick="registerFile()">Register File</button>
+                <div id="regResult"></div>
+            </div>
+
+            <!-- Generate Link Form -->
+            <div class="glass-card" style="max-width: 100%; display:none;" id="panelGenerate">
+                <h2 style="font-size: var(--font-size-lg); margin-bottom: var(--space-lg);">Generate Download Link</h2>
+                <div class="form-group">
+                    <label class="form-label">File ID</label>
+                    <input type="text" class="form-input" id="genFileId" placeholder="e.g. A1B2C3D4E5F6">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Recipient Email</label>
+                    <input type="email" class="form-input" id="genEmail" placeholder="e.g. john@company.com">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Expiry</label>
+                    <select class="form-input form-select" id="genExpiry">
+                        <option value="1h">1 Hour</option>
+                        <option value="6h">6 Hours</option>
+                        <option value="24h" selected>24 Hours</option>
+                        <option value="7d">7 Days</option>
+                        <option value="30d">30 Days</option>
+                    </select>
+                </div>
+                <button class="btn btn--primary" onclick="generateLink()">Generate Secure Link</button>
+                <div id="genResult"></div>
+            </div>
+
+            <!-- Files Table -->
+            <div class="glass-card" style="max-width: 100%; display:none;" id="panelFiles">
+                <div
+                    style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-lg);">
+                    <h2 style="font-size: var(--font-size-lg);">Registered Files</h2>
+                    <button class="btn btn--outline" onclick="loadFiles()">↻ Refresh</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>File ID</th>
+                                <th>Name</th>
+                                <th>SFTP Path</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filesBody">
+                            <tr>
+                                <td colspan="5" style="text-align:center; color: var(--color-text-muted);">Click
+                                    "Refresh" to load files</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const getApiKey = () => document.getElementById('apiKey').value.trim();
+
+            function showToast(msg, type) {
+                const t = document.getElementById('toast');
+                t.textContent = msg;
+                t.className = 'toast toast--' + type + ' show';
+                setTimeout(() => t.classList.remove('show'), 3000);
+            }
+
+            function headers() {
+                return { 'Content-Type': 'application/json', 'x-api-key': getApiKey() };
+            }
+
+            // ── Tab switching ────────────────────────────────
+            window.switchTab = function (tab) {
+                ['register', 'generate', 'files'].forEach(t => {
+                    document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? '' : 'none';
+                    document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).className =
+                        t === tab ? 'btn btn--primary' : 'btn btn--outline';
+                });
+                if (tab === 'files') loadFiles();
+            };
+
+            // ── Register ─────────────────────────────────────
+            window.registerFile = async function () {
+                const sftpPath = document.getElementById('regSftpPath').value.trim();
+                const originalName = document.getElementById('regDisplayName').value.trim();
+                if (!sftpPath) { showToast('SFTP path is required', 'error'); return; }
+                if (!getApiKey()) { showToast('Enter admin API key', 'error'); return; }
+
+                try {
+                    const res = await fetch('/admin/files', {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify({ sftpPath, originalName: originalName || undefined }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error);
+
+                    document.getElementById('regResult').innerHTML =
+                        '<div class="link-output" style="margin-top: var(--space-lg);">' +
+                        '<div class="link-output-label">✅ File Registered</div>' +
+                        '<div style="margin-top:8px;"><strong>File ID:</strong> <span class="mono">' + data.file.id + '</span></div>' +
+                        '<div><strong>Name:</strong> ' + data.file.originalName + '</div>' +
+                        '</div>';
+                    showToast('File registered successfully!', 'success');
+                } catch (err) {
+                    showToast(err.message || 'Registration failed', 'error');
+                }
+            };
+
+            // ── Generate Link ────────────────────────────────
+            window.generateLink = async function () {
+                const fileId = document.getElementById('genFileId').value.trim();
+                const email = document.getElementById('genEmail').value.trim();
+                const expiresIn = document.getElementById('genExpiry').value;
+                if (!fileId || !email) { showToast('File ID and email are required', 'error'); return; }
+                if (!getApiKey()) { showToast('Enter admin API key', 'error'); return; }
+
+                try {
+                    const res = await fetch('/admin/links', {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify({ fileId, email, expiresIn }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error);
+
+                    document.getElementById('genResult').innerHTML =
+                        '<div class="link-output" style="margin-top: var(--space-lg);">' +
+                        '<div class="link-output-label">🔗 Secure Download Link</div>' +
+                        '<div class="link-output-url" onclick="navigator.clipboard.writeText(this.textContent).then(()=>showToast(\'Copied!\',\'success\'))" title="Click to copy">' +
+                        data.link + '</div>' +
+                        '<div style="margin-top:8px; font-size:0.75rem; color:var(--color-text-muted);">' +
+                        'Recipient: ' + data.recipient + ' • Expires in: ' + data.expiresIn +
+                        '</div></div>';
+                    showToast('Link generated!', 'success');
+                } catch (err) {
+                    showToast(err.message || 'Link generation failed', 'error');
+                }
+            };
+
+            // ── Load Files ───────────────────────────────────
+            window.loadFiles = async function () {
+                if (!getApiKey()) { showToast('Enter admin API key', 'error'); return; }
+                try {
+                    const res = await fetch('/admin/files', { headers: headers() });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error);
+
+                    const tbody = document.getElementById('filesBody');
+                    if (!data.files.length) {
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--color-text-muted);">No files registered</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = data.files.map(f =>
+                        '<tr>' +
+                        '<td><span class="mono">' + f.id + '</span></td>' +
+                        '<td>' + f.originalName + '</td>' +
+                        '<td style="font-size:0.75rem; color: var(--color-text-muted);">' + f.sftpPath + '</td>' +
+                        '<td style="font-size:0.75rem;">' + new Date(f.createdAt).toLocaleString() + '</td>' +
+                        '<td><button class="btn btn--danger" style="padding:4px 10px; font-size:0.7rem;" onclick="revokeFile(\'' + f.id + '\')">Revoke</button></td>' +
+                        '</tr>'
+                    ).join('');
+                } catch (err) {
+                    showToast(err.message || 'Failed to load files', 'error');
+                }
+            };
+
+            // ── Revoke ───────────────────────────────────────
+            window.revokeFile = async function (id) {
+                if (!confirm('Revoke file ' + id + '? All existing links will stop working.')) return;
+                try {
+                    const res = await fetch('/admin/files/' + id, { method: 'DELETE', headers: headers() });
+                    if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
+                    showToast('File revoked', 'success');
+                    loadFiles();
+                } catch (err) {
+                    showToast(err.message || 'Revoke failed', 'error');
+                }
+            };
+
+            // expose showToast globally for inline onclick
+            window.showToast = showToast;
+        })();
+    </script>
+</body>
+
+</html>
