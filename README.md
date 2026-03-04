@@ -1,5 +1,3 @@
-<![CDATA[<div align="center">
-
 # 🔒 Secure File Gateway
 
 **A DMZ-deployed web application that authenticates users and streams files from an internal SFTP server — without ever exposing the SFTP endpoint externally.**
@@ -377,4 +375,3 @@ This project is licensed under the [MIT License](LICENSE).
 <div align="center">
 <sub>Built with ❤️ for secure, internal file delivery</sub>
 </div>
-]]>
